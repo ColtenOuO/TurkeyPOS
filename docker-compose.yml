@@ -53,9 +53,10 @@ services:
     restart: always
     environment:
       - TZ=Asia/Taipei
-      - PRINTER_TRANSPORT=${PRINTER_TRANSPORT:-usb}
-      - PRINTER_USB_ID=${PRINTER_USB_ID:-0483:5743}
+      - PRINTER_TRANSPORT=${PRINTER_TRANSPORT:-auto}
       - PRINTER_TCP_HOST=${PRINTER_TCP_HOST:-}
+      - PRINTER_TCP_PORT=${PRINTER_TCP_PORT:-9100}
+      - PRINTER_USB_ID=${PRINTER_USB_ID:-0483:5743}
     # 列印服務沒有驗證，只開放給本機 (測試列印用)；POS 後端走 docker 內部網路
     ports:
       - "127.0.0.1:8100:8100"

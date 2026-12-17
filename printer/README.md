@@ -5,7 +5,7 @@
 ## 背景
 
 - **主機**：Kickpi 開發板（Rockchip RK3568，ARM64，Ubuntu 20.04，核心 5.10.160）。TurkeyPOS 全部以 docker compose 跑在上面。
-- **印表機**：芯燁 Xprinter XP-N160II，80mm 熱敏、ESC/POS 相容、自動切紙。USB 接在 Kickpi 上（`lsusb` 顯示 `0483:5743`）；之後可能改走網路（TCP 9100）。
+- **印表機**：芯燁 Xprinter XP-N160II，80mm 熱敏、ESC/POS 相容、自動切紙。同一台同時接 **Wi-Fi**（`192.168.2.169:9100`，MAC `A4:B0:39:EC:D6:64`）與 **USB**（`lsusb` 顯示 `0483:5743`）。預設走 Wi-Fi，連不上時改走 USB。
 - **流程**：POS 點餐送出 → 後端 (`api`) 建立訂單 → 背景呼叫本服務 `POST /print/order` → 排版、轉 ESC/POS、排隊送印。
 
 本服務是獨立容器 (`turkey_printer`)，**不連資料庫**：列印內容由後端組好送來 (`app/services/printer.py`)，這裡只管排版與送印。
@@ -30,7 +30,7 @@ Kickpi 的核心沒有編 `usblp`（`CONFIG_USB_PRINTER is not set`，`modprobe 
 | `printer_service/main.py` | HTTP API |
 | `printer_service/render.py` | 排版：`render_order(ticket) → Image` |
 | `printer_service/escpos.py` | 轉換：`build_job(image) → bytes` (`ESC @` + raster 分段 + 走紙 + 切紙) |
-| `printer_service/transport.py` | 送出：`UsbTransport` / `TcpTransport`，皆為 `send(bytes)` |
+| `printer_service/transport.py` | 送出：`TcpTransport` (Wi-Fi) / `UsbTransport` / `FallbackTransport` (依序嘗試)，皆為 `send(bytes) → 實際走的方式` |
 | `printer_service/jobs.py` | 佇列：單一 worker thread 依序送印，保留最近 200 筆工作供查詢 / 重印 |
 | `print-usb.mjs` | 最早的 Node.js 原型 (寫 `/dev/usb/lp0`)，已由本服務取代，僅供參考 |
 
@@ -42,9 +42,9 @@ Kickpi 的核心沒有編 `usblp`（`CONFIG_USB_PRINTER is not set`，`modprobe 
 | `POST` | `/print/test` | 印測試單 |
 | `POST` | `/preview/order` | 不送印，回傳單據 PNG（調版面用） |
 | `GET` | `/jobs?status=failed` | 最近的列印工作 |
-| `GET` | `/jobs/{id}` | 單一工作狀態：`queued` / `printing` / `done` / `failed` |
+| `GET` | `/jobs/{id}` | 單一工作狀態：`queued` / `printing` / `done` / `failed`，`via` 為實際走的方式 |
 | `POST` | `/jobs/{id}/retry` | 重印 |
-| `GET` | `/health` | 印表機是否在線 (`online`)、失敗工作數 |
+| `GET` | `/health` | 各傳輸方式是否連得上 (`routes`)、任一可用即 `online`、失敗工作數 |
 
 POS 後端另有 `POST /api/v1/orders/{order_id}/print`（需登入）可重印任一訂單。
 
@@ -67,9 +67,9 @@ curl localhost:8100/health
 
 | 變數 | 預設 | 說明 |
 |---|---|---|
-| `PRINTER_TRANSPORT` | `usb` | `usb` 或 `tcp` |
+| `PRINTER_TRANSPORT` | `auto` | `auto`：先 Wi-Fi 再 USB (未設 `PRINTER_TCP_HOST` 則只走 USB)；`tcp`、`usb`：只用該方式 |
+| `PRINTER_TCP_HOST` / `PRINTER_TCP_PORT` | — / `9100` | Wi-Fi 出單機，寫在專案根目錄的 `.env` |
 | `PRINTER_USB_ID` | `0483:5743` | `lsusb` 的 vendor:product |
-| `PRINTER_TCP_HOST` / `PRINTER_TCP_PORT` | — / `9100` | 網路印表機 |
 | `PRINTER_TIMEOUT_SEC` | `5` | USB 寫入 / TCP 連線逾時 |
 | `PRINTER_SHOP_NAME` | `阿不拉海鮮` | 單據上的店名 |
 
@@ -81,6 +81,13 @@ curl localhost:8100/health
 - **ARM64**：新增套件要確認有 linux-arm64 wheel 或能在板子上編譯。
 - 不要引入 CUPS 或系統列印服務；只送 raw ESC/POS。
 - 列印失敗不能影響點餐：後端送印放在 background task，失敗只記 log，可再重印。
+- **已送出部分資料的失敗不可自動重試、也不可改走另一條路**（`PrinterError.sent == True`），否則會重複出單。只有「連不上」才會重試或改走 USB。
+- TCP 送完不要立刻關閉連線：先 `shutdown(SHUT_WR)` 再等印表機關閉（最多 1.5 秒），否則可能送出 RST 造成掉單。
+
+## Wi-Fi 注意事項
+
+- 曾發生 IP 衝突：出單機原本設 `192.168.2.200`，但該位址被 Bambu 3D 印表機 (`x2d`) 佔用，出單機完全連不到。請在路由器為出單機保留固定 IP。
+- Wi-Fi 模組 (WF-B30D) 出廠為 AP 模式（SSID `Printer`、`http://10.10.100.254`），要從該網頁設定成 STA 模式連到店內網路。
 
 ## 測試
 

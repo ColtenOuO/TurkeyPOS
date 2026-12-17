@@ -48,3 +48,4 @@ class JobResponse(BaseModel):
     created_at: datetime
     finished_at: Optional[datetime] = None
     duration_ms: Optional[int] = None
+    via: Optional[str] = None

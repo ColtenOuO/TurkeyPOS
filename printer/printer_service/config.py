@@ -3,9 +3,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # usb: 直接用 libusb 寫入 (Kickpi 核心沒有 usblp，不會有 /dev/usb/lp0)
-    # tcp: 網路印表機 (RAW 9100)
-    PRINTER_TRANSPORT: str = "usb"
+    # auto: 先走 Wi-Fi (PRINTER_TCP_HOST)，連不上再走 USB；沒設定 PRINTER_TCP_HOST 時只走 USB
+    # tcp:  只走 Wi-Fi / 網路 (RAW 9100)
+    # usb:  只走 USB，直接用 libusb 寫入 (Kickpi 核心沒有 usblp，不會有 /dev/usb/lp0)
+    PRINTER_TRANSPORT: str = "auto"
     PRINTER_USB_ID: str = "0483:5743"  # Xprinter XP-N160II，lsusb 看到的 vendor:product
     PRINTER_TCP_HOST: str = ""
     PRINTER_TCP_PORT: int = 9100

@@ -38,10 +38,12 @@ def _job_out(job: Job) -> JobResponse:
 
 @app.get("/health")
 def health():
+    routes = print_queue.transport.probe_all()
     return {
         "status": "ok",
         "printer": print_queue.transport.describe(),
-        "online": print_queue.transport.probe(),
+        "online": any(routes.values()),
+        "routes": routes,
         "failed_jobs": len(print_queue.recent(limit=1000, status="failed")),
     }
 

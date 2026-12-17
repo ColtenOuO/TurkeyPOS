@@ -240,3 +240,204 @@ def test_unknown_job_404(client):
     c, _ = client
     assert c.get("/jobs/nope").status_code == 404
     assert c.post("/jobs/nope/retry").status_code == 404
+
+
+# ---------- 網路印表機 (TCP 9100) ----------
+
+import socket
+
+from printer_service import transport as transport_mod
+from printer_service.transport import TcpTransport
+
+
+class FakeNetworkPrinter:
+    """模擬網路印表機：收資料直到對方送 FIN；close_after_read=False 時模擬不主動斷線的印表機"""
+
+    def __init__(self, close_after_read=True):
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.port = self.server.getsockname()[1]
+        self.received = b""
+        self.close_after_read = close_after_read
+        self.thread = threading.Thread(target=self._serve, daemon=True)
+        self.thread.start()
+
+    def _serve(self):
+        conn, _ = self.server.accept()
+        conn.sendall(b"\x12")  # 有些印表機會主動回報狀態，送出端沒讀就直接 close 會觸發 RST
+        while chunk := conn.recv(65536):
+            self.received += chunk
+        if self.close_after_read:
+            conn.close()
+        else:
+            time.sleep(3)
+            conn.close()
+        self.server.close()
+
+
+def test_tcp_sends_everything_and_closes_gracefully():
+    printer = FakeNetworkPrinter()
+    data = bytes(range(256)) * 1000  # 約一張長單據的大小
+
+    TcpTransport("127.0.0.1", printer.port, timeout_sec=2).send(data)
+    printer.thread.join(timeout=5)
+
+    assert printer.received == data
+
+
+def test_tcp_does_not_hang_when_printer_keeps_connection_open(monkeypatch):
+    monkeypatch.setattr(transport_mod, "CLOSE_WAIT_SEC", 0.2)
+    printer = FakeNetworkPrinter(close_after_read=False)
+
+    t0 = time.monotonic()
+    TcpTransport("127.0.0.1", printer.port, timeout_sec=2).send(b"ticket")
+
+    assert time.monotonic() - t0 < 1.5
+
+
+def test_tcp_connection_refused_is_retryable():
+    s = socket.create_server(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()  # 這個 port 現在沒人聽
+
+    with pytest.raises(PrinterError) as exc:
+        TcpTransport("127.0.0.1", port, timeout_sec=1).send(b"x")
+    assert exc.value.sent is False
+
+
+class FlakyTransport(FakeTransport):
+    """前 fail_times 次以指定的 sent 失敗，之後成功"""
+
+    def __init__(self, fail_times, sent):
+        super().__init__()
+        self.fail_times, self.sent_flag = fail_times, sent
+
+    def send(self, data):
+        if self.fail_times:
+            self.fail_times -= 1
+            raise PrinterError("boom", sent=self.sent_flag)
+        self.sent.append(data)
+
+
+def test_queue_auto_retries_when_nothing_was_sent():
+    t = FlakyTransport(fail_times=2, sent=False)
+    q = PrintQueue(t, retry_delay_sec=0.01)
+    q.start()
+    job = q.submit("order", "5 桌", b"data")
+    wait_for(lambda: job.status in ("done", "failed"))
+    q.stop()
+
+    assert job.status == "done"
+    assert job.attempts == 3
+    assert t.sent == [b"data"]
+
+
+def test_queue_never_auto_retries_after_data_was_sent():
+    t = FlakyTransport(fail_times=1, sent=True)
+    q = PrintQueue(t, retry_delay_sec=0.01)
+    q.start()
+    job = q.submit("order", "5 桌", b"data")
+    wait_for(lambda: job.status in ("done", "failed"))
+    q.stop()
+
+    assert job.status == "failed"  # 可能已印出一部分，不自動重送以免重複出單
+    assert job.attempts == 1
+    assert t.sent == []
+
+
+# ---------- 自動選擇傳輸方式 (Wi-Fi 優先，USB 備援) ----------
+
+from printer_service.transport import FallbackTransport, UsbTransport
+
+
+class StubTransport:
+    def __init__(self, name, error=None):
+        self.name, self.error = name, error
+        self.sent = []
+
+    def describe(self):
+        return self.name
+
+    def probe(self):
+        return self.error is None
+
+    def probe_all(self):
+        return {self.name: self.probe()}
+
+    def send(self, data):
+        if self.error:
+            raise self.error
+        self.sent.append(data)
+        return self.name
+
+
+def test_fallback_prefers_wifi():
+    wifi, usb = StubTransport("wifi"), StubTransport("usb")
+
+    assert FallbackTransport(wifi, usb).send(b"t") == "wifi"
+    assert wifi.sent == [b"t"] and usb.sent == []
+
+
+def test_fallback_uses_usb_when_wifi_unreachable():
+    wifi = StubTransport("wifi", PrinterError("connection refused", sent=False))
+    usb = StubTransport("usb")
+
+    assert FallbackTransport(wifi, usb).send(b"t") == "usb"
+    assert usb.sent == [b"t"]
+
+
+def test_fallback_does_not_switch_after_partial_send():
+    """Wi-Fi 已送出一部分才斷線：不可再從 USB 印一次，否則會出兩張"""
+    wifi = StubTransport("wifi", PrinterError("broken pipe", sent=True))
+    usb = StubTransport("usb")
+
+    with pytest.raises(PrinterError):
+        FallbackTransport(wifi, usb).send(b"t")
+    assert usb.sent == []
+
+
+def test_fallback_all_unreachable_is_retryable():
+    t = FallbackTransport(
+        StubTransport("wifi", PrinterError("refused", sent=False)),
+        StubTransport("usb", PrinterError("not found", sent=False)),
+    )
+    with pytest.raises(PrinterError) as exc:
+        t.send(b"t")
+    assert exc.value.sent is False
+    assert t.probe_all() == {"wifi": False, "usb": False}
+
+
+def test_job_records_which_route_was_used():
+    t = FallbackTransport(StubTransport("wifi", PrinterError("refused", sent=False)), StubTransport("usb"))
+    q = PrintQueue(t)
+    q.start()
+    job = q.submit("order", "5 桌", b"data")
+    wait_for(lambda: job.status == "done")
+    q.stop()
+
+    assert job.via == "usb"
+
+
+@pytest.mark.parametrize("mode, host, expected", [
+    ("auto", "192.168.2.169", (FallbackTransport, ["tcp 192.168.2.169:9100", "usb 0483:5743"])),
+    ("auto", "", (UsbTransport, ["usb 0483:5743"])),
+    ("tcp", "192.168.2.169", (TcpTransport, ["tcp 192.168.2.169:9100"])),
+    ("usb", "192.168.2.169", (UsbTransport, ["usb 0483:5743"])),
+])
+def test_from_settings(monkeypatch, mode, host, expected):
+    from printer_service.config import settings
+    monkeypatch.setattr(settings, "PRINTER_TRANSPORT", mode)
+    monkeypatch.setattr(settings, "PRINTER_TCP_HOST", host)
+
+    t = transport_mod.from_settings()
+
+    cls, routes = expected
+    assert isinstance(t, cls)
+    assert t.describe().split(" → ") == routes
+
+
+def test_from_settings_rejects_tcp_without_host(monkeypatch):
+    from printer_service.config import settings
+    monkeypatch.setattr(settings, "PRINTER_TRANSPORT", "tcp")
+    monkeypatch.setattr(settings, "PRINTER_TCP_HOST", "")
+    with pytest.raises(ValueError):
+        transport_mod.from_settings()
