@@ -1,12 +1,88 @@
 /* frontend/src/index.css */
 @import "tailwindcss";
 
+/*
+ * 海鮮熱炒店主題
+ * 直接覆寫 Tailwind 調色盤，讓既有的 class 一次換色：
+ *   orange → 熱炒紅（招牌、主要按鈕）
+ *   amber  → 招牌金黃（強調、漸層）
+ *   blue   → 深海藍（外帶、次要動作）
+ *   slate  → 暖灰米色（底色與文字，像熱炒店的紙本菜單）
+ */
 @theme {
-  --color-brand-orange: #f97316;
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
+  --font-sign: "Noto Serif TC", "PMingLiU", serif;
+
+  --color-orange-50: #fff3f0;
+  --color-orange-100: #ffe0d9;
+  --color-orange-200: #ffbfb2;
+  --color-orange-300: #fb8f7b;
+  --color-orange-400: #f0604a;
+  --color-orange-500: #d9311f;
+  --color-orange-600: #b8200f;
+  --color-orange-700: #95190e;
+  --color-orange-800: #7a1710;
+  --color-orange-900: #5f130e;
+
+  --color-amber-50: #fffbea;
+  --color-amber-100: #fff2c2;
+  --color-amber-200: #ffe387;
+  --color-amber-300: #ffd04a;
+  --color-amber-400: #fdbd1c;
+  --color-amber-500: #f2a500;
+  --color-amber-600: #cc8500;
+  --color-amber-700: #a36504;
+  --color-amber-800: #84500b;
+  --color-amber-900: #6c420d;
+
+  --color-blue-50: #eef7fb;
+  --color-blue-100: #d5ebf4;
+  --color-blue-200: #acd7e9;
+  --color-blue-300: #74bbd8;
+  --color-blue-400: #3a9bc2;
+  --color-blue-500: #1b7fa8;
+  --color-blue-600: #10658c;
+  --color-blue-700: #0f5172;
+  --color-blue-800: #10435e;
+  --color-blue-900: #11384e;
+
+  --color-slate-50: #fcf8f1;
+  --color-slate-100: #f6eee1;
+  --color-slate-200: #e9dfcf;
+  --color-slate-300: #d4c7b3;
+  --color-slate-400: #a8998a;
+  --color-slate-500: #7b6d62;
+  --color-slate-600: #5a4e46;
+  --color-slate-700: #453b35;
+  --color-slate-800: #2c2420;
+  --color-slate-900: #1d1714;
+
+  --color-brand-orange: #d9311f;
 }
 
 body {
-  background-color: #f8fafc; /* slate-50 */
-  color: #0f172a;           /* slate-900 */
+  background-color: #fcf8f1;
+  color: #1d1714;
   -webkit-font-smoothing: antialiased;
+}
+
+/* 米色底 + 淡淡的海浪紋，用於前台頁面背景 */
+.seafood-bg {
+  background-color: #f6eee1;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M0 20 Q15 8 30 20 T60 20 T90 20 T120 20' fill='none' stroke='%2310658c' stroke-opacity='0.07' stroke-width='2'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 15% 0%, rgba(242, 165, 0, 0.10), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(16, 101, 140, 0.10), transparent 50%);
+}
+
+/* 熱炒店紅底金字招牌 */
+.shop-sign {
+  background: linear-gradient(135deg, #b8200f 0%, #d9311f 55%, #95190e 100%);
+  box-shadow: inset 0 0 0 3px rgba(253, 189, 28, 0.55), 0 12px 30px -10px rgba(149, 25, 14, 0.55);
+}
+.shop-sign-title {
+  font-family: var(--font-sign);
+  color: #ffd04a;
+  text-shadow: 0 2px 0 #5f130e, 0 0 18px rgba(255, 208, 74, 0.35);
+  letter-spacing: 0.12em;
 }

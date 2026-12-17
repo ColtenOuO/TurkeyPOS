@@ -96,8 +96,8 @@ const StoreManagement: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 font-sans p-8">
-            <header className="mb-8 flex justify-between items-center">
+        <div className="min-h-screen bg-slate-50 font-sans p-4 sm:p-6 lg:p-8">
+            <header className="mb-6 sm:mb-8 flex flex-wrap justify-between items-center gap-4">
                 <div>
                     <button
                         onClick={() => navigate('/admin')}
@@ -106,7 +106,7 @@ const StoreManagement: React.FC = () => {
                         <ArrowLeft size={20} />
                         返回總覽
                     </button>
-                    <h1 className="text-4xl font-black text-slate-800 flex items-center gap-4">
+                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-800 flex items-center gap-3 sm:gap-4">
                         <Store size={40} className="text-purple-600" />
                         分店管理
                     </h1>
@@ -121,7 +121,7 @@ const StoreManagement: React.FC = () => {
             </header>
 
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                <table className="w-full text-left">
+                <div className="overflow-x-auto"><table className="w-full text-left min-w-[560px]">
                     <thead className="bg-slate-50 border-b border-slate-100">
                         <tr>
                             <th className="p-6 font-black text-slate-600">分店名稱</th>
@@ -168,13 +168,13 @@ const StoreManagement: React.FC = () => {
                             </tr>
                         )}
                     </tbody>
-                </table>
+                </table></div>
             </div>
 
             {/* Add Modal */}
             {showAddModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl w-full max-w-md p-8 shadow-2xl animate-fade-in">
+                    <div className="bg-white rounded-2xl w-full max-w-md p-5 sm:p-8 shadow-2xl animate-fade-in">
                         <h2 className="text-2xl font-black text-slate-800 mb-6">新增分店</h2>
                         <form onSubmit={handleAddStore} className="space-y-6">
                             <div>

@@ -58,11 +58,11 @@ const StoreLogin: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-100">
-            <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
+        <div className="min-h-screen flex items-center justify-center seafood-bg p-4">
+            <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
                 <div className="text-center mb-8">
-                    <div className="bg-purple-100 p-4 rounded-full inline-block mb-4">
-                        <Store className="text-purple-600" size={32} />
+                    <div className="bg-orange-100 p-4 rounded-full inline-block mb-4">
+                        <Store className="text-orange-600" size={32} />
                     </div>
                     <h1 className="text-2xl font-black text-slate-800">分店登入</h1>
                     <p className="text-slate-500 font-bold mt-2">請選擇分店並輸入密碼</p>

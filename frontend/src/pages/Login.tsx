@@ -37,8 +37,8 @@ const Login: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-100">
-            <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
+        <div className="min-h-screen flex items-center justify-center seafood-bg p-4">
+            <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
                 <div className="text-center mb-8">
                     <div className="bg-blue-100 p-4 rounded-full inline-block mb-4">
                         <Lock className="text-blue-600" size={32} />

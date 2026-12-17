@@ -47,19 +47,19 @@ const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-            <div className={`bg-white/90 backdrop-blur-xl rounded-[2.5rem] p-8 shadow-2xl border border-white/50 w-full ${mode === 'numeric' ? 'max-w-xs' : 'max-w-md'} scale-in-95 animate-in duration-200`}>
-                <div className="mb-8">
+            <div className={`bg-white/90 backdrop-blur-xl rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-8 shadow-2xl border border-white/50 w-full max-h-[94dvh] overflow-y-auto ${mode === 'numeric' ? 'max-w-xs' : 'max-w-md'} scale-in-95 animate-in duration-200`}>
+                <div className="mb-5 sm:mb-8">
                     <label className="block text-sm font-bold text-slate-400 uppercase tracking-widest mb-3">
                         {title}
                     </label>
-                    <div className="bg-slate-50 border-2 border-slate-100 rounded-2xl p-6 text-center">
-                        <span className="text-4xl font-black text-slate-800 tracking-wider font-mono break-all">
+                    <div className="bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 sm:p-6 text-center">
+                        <span className="text-3xl sm:text-4xl font-black text-slate-800 tracking-wider font-mono break-all">
                             {value || <span className="text-slate-200">_</span>}
                         </span>
                     </div>
                 </div>
 
-                <div className={`grid ${gridCols} gap-3 mb-6`}>
+                <div className={`grid ${gridCols} gap-2 sm:gap-3 mb-4 sm:mb-6`}>
                     {keys.flat().map((key) => (
                         <button
                             key={key}

@@ -340,8 +340,8 @@ const ProductManagement: React.FC = () => {
     if (loading) return <div className="p-8 font-black text-slate-400">載入中...</div>;
 
     return (
-        <div className="min-h-screen bg-slate-50 font-sans p-8">
-            <header className="mb-8 flex justify-between items-center">
+        <div className="min-h-screen bg-slate-50 font-sans p-4 sm:p-6 lg:p-8">
+            <header className="mb-6 sm:mb-8 flex flex-wrap justify-between items-center gap-4">
                 <div className="flex items-center gap-4">
                     <button
                         onClick={() => navigate('/admin')}
@@ -349,7 +349,7 @@ const ProductManagement: React.FC = () => {
                     >
                         <ArrowLeft size={24} className="text-slate-600" />
                     </button>
-                    <h1 className="text-3xl font-black text-slate-800">商品管理</h1>
+                    <h1 className="text-2xl sm:text-3xl font-black text-slate-800">商品管理</h1>
                 </div>
                 <button
                     onClick={() => setIsCatModalOpen(true)}
@@ -406,7 +406,7 @@ const ProductManagement: React.FC = () => {
                             </div>
                         </div>
                         <div className="p-0">
-                            <table className="w-full text-left">
+                            <div className="overflow-x-auto"><table className="w-full text-left min-w-[560px]">
                                 <thead className="bg-white text-slate-400 text-xs uppercase tracking-wider font-bold">
                                     <tr>
                                         <th className="px-6 py-4">商品名稱</th>
@@ -440,7 +440,7 @@ const ProductManagement: React.FC = () => {
                                         </tr>
                                     ))}
                                 </tbody>
-                            </table>
+                            </table></div>
                         </div>
                     </div>
                 ))}

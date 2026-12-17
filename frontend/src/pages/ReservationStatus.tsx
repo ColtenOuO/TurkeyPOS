@@ -62,7 +62,7 @@ const ReservationStatus: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-100 font-sans">
+        <div className="min-h-screen seafood-bg font-sans">
             <div className="max-w-2xl mx-auto px-4 py-6 sm:py-8">
                 <header className="mb-5">
                     <Link to="/reserve" className="inline-flex items-center gap-1 text-slate-400 hover:text-orange-600 font-bold text-sm mb-3 transition-colors">

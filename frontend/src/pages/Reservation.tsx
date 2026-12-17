@@ -2,11 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import {
-    Utensils, ShoppingCart, Trash2, ChevronRight, ArrowLeft, Store,
+    Utensils, Fish, ShoppingCart, Trash2, ChevronRight, ArrowLeft, Store,
     User, Phone, Building2, MapPin, Clock, CalendarCheck, Check, Copy, Search
 } from 'lucide-react';
 import type { Category, Product, CartItem, ProductOption, Reservation as ReservationType } from '../types';
 import SelectionModal from '../components/SelectionModal';
+import { SHOP_NAME, SHOP_TAGLINE, categoryIcon, formatPrice } from '../brand';
 
 const API_BASE = import.meta.env.VITE_API_BASE || "/api/v1";
 
@@ -137,9 +138,18 @@ const Reservation: React.FC = () => {
     );
 
     return (
-        <div className="min-h-screen bg-slate-100 font-sans">
+        <div className="min-h-screen seafood-bg font-sans">
             {/* 手機底部有結帳列，預留空間 */}
             <div className="max-w-6xl mx-auto px-4 py-6 sm:px-6 sm:py-8 pb-28 lg:pb-8">
+                <div className="shop-sign rounded-2xl px-5 py-4 mb-5 flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-full bg-amber-300 flex items-center justify-center shrink-0">
+                        <Fish size={26} className="text-orange-700" strokeWidth={2.5} />
+                    </div>
+                    <div className="min-w-0">
+                        <div className="shop-sign-title text-2xl sm:text-3xl font-black leading-tight">{SHOP_NAME}</div>
+                        <div className="text-amber-100/90 font-bold text-xs sm:text-sm tracking-wider mt-0.5">{SHOP_TAGLINE}</div>
+                    </div>
+                </div>
                 <header className="mb-5 sm:mb-7 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <h1 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500 flex items-center gap-2.5 italic tracking-tight">
@@ -187,7 +197,7 @@ const Reservation: React.FC = () => {
                                                 className="group bg-slate-50 hover:bg-orange-50 active:scale-[0.98] p-3.5 rounded-xl border border-slate-100 hover:border-orange-200 transition-all text-left">
                                                 <div className="font-black text-slate-800 group-hover:text-orange-600 mb-2 leading-snug line-clamp-2">{p.name}</div>
                                                 <div className="flex items-center justify-between">
-                                                    <div className="text-lg font-black text-slate-900">${p.base_price}</div>
+                                                    <div className={`text-lg font-black ${p.base_price > 0 ? 'text-slate-900' : 'text-blue-600'}`}>{formatPrice(p.base_price)}</div>
                                                     <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-slate-400 group-hover:bg-orange-500 group-hover:text-white transition-all shrink-0">
                                                         <ChevronRight size={16} />
                                                     </div>
@@ -202,14 +212,17 @@ const Reservation: React.FC = () => {
                                         <Utensils size={18} className="text-orange-500" /> 請選擇分類
                                     </h2>
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
-                                        {menu.map(cat => (
-                                            <button key={cat.id} onClick={() => setSelectedCategory(cat)}
-                                                className="group relative bg-slate-50 hover:bg-orange-50 active:scale-[0.98] p-4 rounded-xl border border-slate-100 hover:border-orange-200 transition-all text-left overflow-hidden">
-                                                <div className="font-black text-lg text-slate-800 group-hover:text-orange-600 leading-tight">{cat.name}</div>
-                                                <div className="text-slate-400 font-bold text-xs mt-0.5">{cat.products.length} 項</div>
-                                                <Utensils size={48} className="absolute -bottom-2 -right-2 opacity-[0.06]" />
-                                            </button>
-                                        ))}
+                                        {menu.map(cat => {
+                                            const Icon = categoryIcon(cat.name);
+                                            return (
+                                                <button key={cat.id} onClick={() => setSelectedCategory(cat)}
+                                                    className="group relative bg-slate-50 hover:bg-orange-50 active:scale-[0.98] p-4 rounded-xl border border-slate-100 border-l-4 border-l-orange-600 hover:border-orange-200 hover:border-l-orange-600 transition-all text-left overflow-hidden">
+                                                    <div className="font-black text-lg text-slate-800 group-hover:text-orange-600 leading-tight">{cat.name}</div>
+                                                    <div className="text-slate-400 font-bold text-xs mt-0.5">{cat.products.length} 道菜</div>
+                                                    <Icon size={48} className="absolute -bottom-2 -right-2 text-orange-600 opacity-[0.10]" />
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </>
                             )}

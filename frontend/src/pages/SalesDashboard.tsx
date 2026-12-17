@@ -121,8 +121,8 @@ const SalesDashboard: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 font-sans p-8">
-            <header className="mb-8 flex justify-between items-center">
+        <div className="min-h-screen bg-slate-50 font-sans p-4 sm:p-6 lg:p-8">
+            <header className="mb-6 sm:mb-8 flex flex-wrap justify-between items-center gap-4">
                 <div className="flex items-center gap-4">
                     <button
                         onClick={() => navigate('/admin')}
@@ -131,7 +131,7 @@ const SalesDashboard: React.FC = () => {
                         <ArrowLeft size={24} className="text-slate-600" />
                     </button>
                     <div>
-                        <h1 className="text-3xl font-black text-slate-800 flex items-center gap-3">
+                        <h1 className="text-2xl sm:text-3xl font-black text-slate-800 flex items-center gap-3">
                             <TrendingUp className="text-blue-600" /> 銷售報表
                         </h1>
                         <p className="text-slate-500 font-bold flex items-center gap-2 mt-1">

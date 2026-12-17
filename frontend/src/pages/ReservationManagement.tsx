@@ -107,14 +107,14 @@ const ReservationManagement: React.FC = () => {
     const visibleSummaries = summaries.filter(s => s.reservations.length > 0);
 
     return (
-        <div className="min-h-screen bg-slate-50 font-sans p-8">
+        <div className="min-h-screen bg-slate-50 font-sans p-4 sm:p-6 lg:p-8">
             <header className="mb-8 flex flex-wrap justify-between items-center gap-4">
                 <div className="flex items-center gap-4">
                     <button onClick={() => navigate('/admin')} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
                         <ArrowLeft size={24} className="text-slate-600" />
                     </button>
                     <div>
-                        <h1 className="text-3xl font-black text-slate-800 flex items-center gap-3">
+                        <h1 className="text-2xl sm:text-3xl font-black text-slate-800 flex items-center gap-3">
                             <CalendarCheck className="text-orange-600" /> 預定訂單
                         </h1>
                         <p className="text-slate-500 font-bold mt-1">依分店查看預定訂單，金額已計入銷售數據</p>
@@ -395,7 +395,7 @@ const EditReservationModal: React.FC<EditModalProps> = ({ reservation, onClose, 
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-            <div className="bg-white rounded-[2rem] p-8 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="bg-white rounded-[2rem] p-5 sm:p-8 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-2xl font-black text-slate-800">編輯預定訂單</h3>
                     <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full transition-colors">

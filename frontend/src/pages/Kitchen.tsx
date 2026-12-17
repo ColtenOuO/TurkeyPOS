@@ -124,36 +124,36 @@ const Kitchen: React.FC = () => {
     };
 
     if (loading) return (
-        <div className="h-screen w-full flex items-center justify-center bg-slate-50 font-black text-orange-500 text-xl">
+        <div className="h-[100dvh] w-full flex items-center justify-center seafood-bg font-black text-orange-500 text-xl">
             載入訂單中... (Loading Orders)
         </div>
     );
 
     return (
-        <div className="min-h-screen bg-slate-100 p-8 font-sans">
-            <header className="mb-12 flex items-center justify-between">
-                <div className="flex items-center gap-6">
-                    <div className="w-20 h-20 bg-orange-100 rounded-2xl flex items-center justify-center border-2 border-orange-200 shadow-sm">
-                        <ChefHat size={48} className="text-orange-600" />
+        <div className="min-h-screen seafood-bg p-4 sm:p-6 xl:p-8 font-sans">
+            <header className="mb-6 sm:mb-8 xl:mb-12 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+                    <div className="w-14 h-14 sm:w-20 sm:h-20 shrink-0 bg-orange-100 rounded-2xl flex items-center justify-center border-2 border-orange-200 shadow-sm">
+                        <ChefHat className="text-orange-600 w-8 h-8 sm:w-12 sm:h-12" />
                     </div>
                     <div>
-                        <h1 className="text-5xl font-black text-slate-800 tracking-tight">
+                        <h1 className="text-3xl sm:text-4xl xl:text-5xl font-black text-slate-800 tracking-tight truncate">
                             {storeName || "廚房系統"}
                         </h1>
-                        <div className="text-slate-400 font-bold tracking-widest text-lg uppercase mt-2 flex items-center gap-2">
+                        <div className="text-slate-400 font-bold tracking-widest text-sm sm:text-lg uppercase mt-1 sm:mt-2 flex items-center gap-2">
                             廚房接單系統 <span className="text-slate-300">|</span> KITCHEN DISPLAY
                         </div>
                     </div>
                 </div>
-                <div className="flex items-center gap-6">
-                    <div className="text-3xl font-black text-slate-400 font-mono tracking-widest">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-4 xl:gap-6">
+                    <div className="text-2xl sm:text-3xl font-black text-slate-400 font-mono tracking-widest mr-auto xl:mr-0">
                         {currentTime}
                     </div>
-                    <div className="bg-white px-6 py-3 rounded-xl font-black text-slate-700 shadow-sm border border-slate-200">
+                    <div className="bg-white px-4 sm:px-6 py-3 rounded-xl font-black text-slate-700 shadow-sm border border-slate-200">
                         待製作: <span className="text-orange-600 text-xl">{orders.length}</span>
                     </div>
                     {reservations.length > 0 && (
-                        <div className="bg-amber-50 px-6 py-3 rounded-xl font-black text-amber-700 shadow-sm border border-amber-200">
+                        <div className="bg-amber-50 px-4 sm:px-6 py-3 rounded-xl font-black text-amber-700 shadow-sm border border-amber-200">
                             待確認預定: <span className="text-xl">{reservations.length}</span>
                         </div>
                     )}
@@ -181,7 +181,7 @@ const Kitchen: React.FC = () => {
             {/* 今日預定訂單：尚未確認，確認後才進入待製作區 */}
             {reservations.length > 0 && (
                 <section className="mb-10">
-                    <h2 className="text-2xl font-black text-slate-700 flex items-center gap-3 mb-5">
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-700 flex flex-wrap items-center gap-2 sm:gap-3 mb-5">
                         <CalendarCheck className="text-amber-600" size={28} />
                         今日預定訂單
                         <span className="bg-amber-100 text-amber-700 px-3 py-0.5 rounded-full text-lg border border-amber-200">

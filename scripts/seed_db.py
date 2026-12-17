@@ -1,76 +1,125 @@
+"""
+匯入阿不拉海鮮菜單。
+
+用法：
+    python scripts/seed_db.py            # 只新增缺少的分類 / 品項
+    python scripts/seed_db.py --replace  # 另外把不在此菜單中的舊分類與品項移到回收桶（軟刪除）
+
+價格為 0 的品項代表「時價」，前台會顯示「時價」。
+"""
 import sys
 import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.db.session import SessionLocal
-from app.models.product import Category, Product, ProductOption
+from app.models.product import Category, Product
 
-def seed():
+MARKET_PRICE = 0.0  # 時價
+
+# (分類, [(品名, 價格), ...])，依菜單順序排列
+MENU = [
+    ("涼拌・川燙", [
+        ("川燙白蝦", 300),
+        ("川燙小卷", 250),
+        ("魚蛋沙拉", 320),
+        ("涼拌蘆筍", 280),
+        ("涼拌海菜", 250),
+        ("生魚片", 350),
+    ]),
+    ("海鮮熱炒", [
+        ("豆豉鮮蚵", 300),
+        ("炒蛤蜊", 250),
+        ("絲瓜蛤蜊", 250),
+        ("炒透抽", 380),
+        ("泰式醬軟絲", 350),
+        ("炒鯊魚", 280),
+        ("曼波魚炒鯊魚", 400),
+        ("炒魚肚", 280),
+        ("炒海菜", 250),
+    ]),
+    ("肉類・時蔬", [
+        ("薑絲大腸", 280),
+        ("炒五花肉", 250),
+        ("咖哩沙茶炒牛肉", 300),
+        ("炒水蓮", 180),
+        ("炒筍", 250),
+        ("紅燒豆腐", 250),
+    ]),
+    ("酥炸", [
+        ("蚵酥", 300),
+        ("炸鰻魚", 280),
+    ]),
+    ("蒸煮・大菜", [
+        ("清蒸鮑魚（10顆）", 700),
+        ("紅燒海參", 500),
+        ("清蒸虎斑", 780),
+        ("文昌雞（半隻）", 680),
+    ]),
+    ("湯品", [
+        ("蛤蜊湯", 250),
+        ("紅魽魚湯", MARKET_PRICE),
+    ]),
+    ("時價活海鮮", [
+        ("活龍蝦", MARKET_PRICE),
+        ("清蒸沙公（季節性）", MARKET_PRICE),
+        ("青雞魚", MARKET_PRICE),
+        ("倒吊魚", MARKET_PRICE),
+        ("龍占魚", MARKET_PRICE),
+    ]),
+]
+
+
+def seed(replace: bool = False):
     db = SessionLocal()
     try:
-        categories_data = [
-            {"name": "飯類", "sort_order": 1},
-            {"name": "切盤系列", "sort_order": 2},
-            {"name": "湯類", "sort_order": 3},
-            {"name": "小菜", "sort_order": 4},
-        ]
-        
-        cat_map = {}
-        for cat in categories_data:
-            c = db.query(Category).filter_by(name=cat["name"]).first()
-            if not c:
-                c = Category(name=cat["name"], sort_order=cat["sort_order"])
-                db.add(c)
-                db.flush()
-            cat_map[cat["name"]] = c
+        keep_categories = set()
+        keep_products = set()
 
-        products = [
-            ("火雞肉飯", 45.0, "飯類", True),
-            ("肉燥飯", 40.0, "飯類", True),
-            ("白飯", 10.0, "飯類", True),
-            
-            ("火雞肉切盤", 80.0, "切盤系列", False),
-            ("火雞翅切盤", 100.0, "切盤系列", False),
-            ("火雞元寶切盤", 100.0, "切盤系列", False),
-            
-            ("薑絲過魚湯", 130.0, "湯類", False),
-            ("味噌過魚湯", 130.0, "湯類", False),
-            ("虱目魚皮湯", 55.0, "湯類", False),
-            ("火雞下水湯", 35.0, "湯類", False),
-            ("鳳爪湯", 35.0, "湯類", False),
-            ("脆筍湯", 35.0, "湯類", False),
-            ("虱目魚丸湯", 35.0, "湯類", False),
-            ("貢丸湯", 35.0, "湯類", False),
-            ("紫菜湯", 15.0, "湯類", False),
-            
-            ("豆豉吳郭魚", 50.0, "小菜", False),
-            ("筍干", 35.0, "小菜", False),
-            ("白菜魯", 35.0, "小菜", False),
-            ("皮蛋豆腐", 35.0, "小菜", False),
-            ("滷蛋", 15.0, "小菜", False),
-            ("滷貢丸", 10.0, "小菜", False),
-            ("滷油豆腐", 10.0, "小菜", False),
-            ("高麗菜/青菜", 30.0, "小菜", False),
-        ]
+        for cat_order, (cat_name, items) in enumerate(MENU, start=1):
+            cat = db.query(Category).filter_by(name=cat_name).first()
+            if not cat:
+                cat = Category(name=cat_name)
+                db.add(cat)
+            cat.sort_order = cat_order
+            cat.is_deleted = False
+            db.flush()
+            keep_categories.add(cat.id)
 
-        for name, price, cat_name, has_variants in products:
-            if not db.query(Product).filter_by(name=name).first():
-                p = Product(name=name, base_price=price, category_id=cat_map[cat_name].id)
-                db.add(p)
+            for prod_order, (name, price) in enumerate(items, start=1):
+                prod = db.query(Product).filter_by(name=name).first()
+                if not prod:
+                    prod = Product(name=name)
+                    db.add(prod)
+                prod.category_id = cat.id
+                prod.base_price = float(price)
+                prod.sort_order = prod_order
+                prod.is_deleted = False
                 db.flush()
-                
-                if has_variants:
-                    db.add(ProductOption(product_id=p.id, name="小", price_delta=0.0, is_required=True))
-                    db.add(ProductOption(product_id=p.id, name="大", price_delta=10.0, is_required=True))
+                keep_products.add(prod.id)
+
+        removed = 0
+        if replace:
+            # 軟刪除：舊訂單仍參照這些品項，不能真的刪掉；可從管理後台回收桶復原
+            for prod in db.query(Product).filter(Product.is_deleted == False).all():
+                if prod.id not in keep_products:
+                    prod.is_deleted = True
+                    removed += 1
+            for cat in db.query(Category).filter(Category.is_deleted == False).all():
+                if cat.id not in keep_categories:
+                    cat.is_deleted = True
+                    removed += 1
 
         db.commit()
-        print("Successfully seeded turkey rice menu data!")
+        total = sum(len(items) for _, items in MENU)
+        print(f"Seeded seafood menu: {len(MENU)} categories, {total} items. Moved {removed} old entries to trash.")
     except Exception as e:
         print(f"Error seeding data: {e}")
         db.rollback()
+        raise
     finally:
         db.close()
 
+
 if __name__ == "__main__":
-    seed()
+    seed(replace="--replace" in sys.argv)

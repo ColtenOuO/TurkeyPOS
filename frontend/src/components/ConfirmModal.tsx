@@ -22,7 +22,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 }) => {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white rounded-[2rem] p-8 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full animate-in zoom-in-95 duration-200 border border-white/50">
+            <div className="bg-white rounded-[2rem] p-6 sm:p-8 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full animate-in zoom-in-95 duration-200 border border-white/50">
                 <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-2 ${isDangerous ? 'bg-red-100' : 'bg-orange-100'}`}>
                     <AlertCircle size={32} className={isDangerous ? 'text-red-500' : 'text-orange-500'} strokeWidth={3} />
                 </div>

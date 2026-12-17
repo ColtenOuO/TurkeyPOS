@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Delete, Minus, Plus } from 'lucide-react';
 import type { Product, ProductOption } from '../types';
+import { formatPrice } from '../brand';
 
 interface Props {
   product: Product;
@@ -72,7 +73,7 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
           <div className="flex justify-between items-start p-5 pb-3 border-b border-slate-100">
             <div>
               <h3 className="text-xl font-black text-slate-800 leading-tight">{product.name}</h3>
-              <div className="text-slate-400 font-bold text-sm mt-0.5">${product.base_price}</div>
+              <div className="text-slate-400 font-bold text-sm mt-0.5">{formatPrice(product.base_price)}</div>
             </div>
             <button onClick={onClose} className="p-2 -mr-1 -mt-1 hover:bg-slate-100 rounded-full transition-colors text-slate-400">
               <X size={22} />
@@ -120,7 +121,7 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
             <button onClick={handleConfirm}
               className="w-full py-4 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-orange-600 to-amber-500 shadow-lg shadow-orange-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
               加入訂單
-              <span className="opacity-90">${(product.base_price + extraPrice) * qty}</span>
+              <span className="opacity-90">{product.base_price > 0 ? `$${(product.base_price + extraPrice) * qty}` : '時價'}</span>
             </button>
           </div>
         </div>
@@ -130,23 +131,26 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
 
   return (
     <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xl flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-[3.5rem] w-full max-w-5xl shadow-2xl flex flex-col md:flex-row overflow-hidden animate-in fade-in zoom-in duration-300">
+      <div className="bg-white rounded-[2rem] lg:rounded-[3.5rem] w-full max-w-5xl max-h-[94dvh] shadow-2xl flex flex-col md:flex-row overflow-hidden animate-in fade-in zoom-in duration-300">
         
         {/* 左側：選項選單 */}
-        <div className="flex-1 p-12 overflow-y-auto max-h-[85vh]">
-          <div className="flex justify-between items-center mb-10">
-            <h3 className="text-4xl font-black text-slate-800">{product.name}</h3>
-            <button onClick={onClose} className="p-4 hover:bg-slate-100 rounded-full transition-colors"><X size={36} /></button>
+        <div className="flex-1 min-w-0 p-6 lg:p-12 overflow-y-auto">
+          <div className="flex justify-between items-center gap-4 mb-6 lg:mb-10">
+            <div>
+              <h3 className="text-3xl lg:text-4xl font-black text-slate-800">{product.name}</h3>
+              <div className="text-slate-400 font-bold mt-1">{formatPrice(product.base_price)}</div>
+            </div>
+            <button onClick={onClose} className="p-3 lg:p-4 hover:bg-slate-100 rounded-full transition-colors shrink-0"><X className="w-7 h-7 lg:w-9 lg:h-9" /></button>
           </div>
 
-          <div className="space-y-12">
+          <div className="space-y-8 lg:space-y-12">
             {product.options.some(o => o.is_required) && (
               <div>
-                <p className="text-xs font-black text-slate-400 mb-6 uppercase tracking-[0.2em]">Required / 規格</p>
+                <p className="text-xs font-black text-slate-400 mb-4 lg:mb-6 uppercase tracking-[0.2em]">Required / 規格</p>
                 <div className="grid grid-cols-2 gap-4">
                   {product.options.filter(o => o.is_required).map(opt => (
                     <button key={opt.id} onClick={() => toggleOption(opt)}
-                      className={`p-8 rounded-[2rem] border-4 text-2xl font-black transition-all ${
+                      className={`p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] border-4 text-xl lg:text-2xl font-black transition-all ${
                         selectedIds.includes(opt.id) ? 'border-orange-500 bg-orange-50 text-orange-600' : 'border-slate-50 text-slate-300'
                       }`}>
                       {opt.name}
@@ -161,11 +165,11 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
 
             {product.options.some(o => !o.is_required) && (
               <div>
-                <p className="text-xs font-black text-slate-400 mb-6 uppercase tracking-[0.2em]">Optional / 客製化</p>
+                <p className="text-xs font-black text-slate-400 mb-4 lg:mb-6 uppercase tracking-[0.2em]">Optional / 客製化</p>
                 <div className="grid grid-cols-2 gap-4">
                   {product.options.filter(o => !o.is_required).map(opt => (
                     <button key={opt.id} onClick={() => toggleOption(opt)}
-                      className={`p-8 rounded-[2rem] border-4 text-2xl font-black transition-all ${
+                      className={`p-5 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] border-4 text-xl lg:text-2xl font-black transition-all ${
                         selectedIds.includes(opt.id) ? 'border-orange-500 bg-orange-50 text-orange-600' : 'border-slate-50 text-slate-300'
                       }`}>
                       {opt.name}
@@ -178,19 +182,19 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
         </div>
 
         {/* 右側：數字鍵盤 */}
-        <div className="w-full md:w-[450px] bg-slate-50 p-12 flex flex-col justify-between">
+        <div className="w-full md:w-[340px] lg:w-[450px] shrink-0 bg-slate-50 p-6 lg:p-12 flex flex-col justify-between overflow-y-auto">
           <div>
-            <p className="text-xs font-black text-slate-400 mb-6 uppercase tracking-[0.2em] text-center">Quantity / 數量</p>
-            <div className={`rounded-[2.5rem] p-8 mb-10 border-4 transition-all text-center ${quantityStr === "0" ? 'bg-red-50 border-red-200 shadow-inner' : 'bg-white border-slate-200 shadow-sm'}`}>
-              <span className={`text-7xl font-black ${quantityStr === "0" ? 'text-red-300' : 'text-slate-800'}`}>
+            <p className="text-xs font-black text-slate-400 mb-4 lg:mb-6 uppercase tracking-[0.2em] text-center">Quantity / 數量</p>
+            <div className={`rounded-[2rem] lg:rounded-[2.5rem] p-5 lg:p-8 mb-6 lg:mb-10 border-4 transition-all text-center ${quantityStr === "0" ? 'bg-red-50 border-red-200 shadow-inner' : 'bg-white border-slate-200 shadow-sm'}`}>
+              <span className={`text-5xl lg:text-7xl font-black ${quantityStr === "0" ? 'text-red-300' : 'text-slate-800'}`}>
                 {quantityStr}
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-3 lg:gap-4">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(num => (
                 <button key={num} onClick={() => handleKeypad(num)}
-                  className="bg-white aspect-square rounded-3xl shadow-sm border-2 border-slate-100 text-3xl font-black text-slate-700 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all active:scale-90">
+                  className="bg-white aspect-square rounded-2xl lg:rounded-3xl shadow-sm border-2 border-slate-100 text-2xl lg:text-3xl font-black text-slate-700 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all active:scale-90">
                   {num}
                 </button>
               ))}
@@ -202,7 +206,7 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
 
           <button 
             onClick={handleConfirm}
-            className={`w-full py-8 rounded-[2.5rem] font-black text-3xl shadow-2xl transition-all mt-10 active:scale-95 ${
+            className={`w-full py-5 lg:py-8 rounded-[2rem] lg:rounded-[2.5rem] font-black text-2xl lg:text-3xl shadow-2xl transition-all mt-6 lg:mt-10 active:scale-95 ${
               quantityStr === "0" ? 'bg-slate-300 text-white cursor-not-allowed' : 'bg-orange-600 text-white shadow-orange-100 hover:bg-orange-700 hover:shadow-orange-200'
             }`}
           >

@@ -64,15 +64,15 @@ const Admin: React.FC = () => {
     );
 
     return (
-        <div className="min-h-screen bg-slate-50 font-sans p-8">
+        <div className="min-h-screen bg-slate-50 font-sans p-4 sm:p-6 lg:p-8">
             <header className="mb-8">
-                <h1 className="text-4xl font-black text-slate-800 flex items-center gap-4">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-800 flex items-center gap-3 sm:gap-4">
                     <LayoutDashboard size={40} className="text-blue-600" />
                     管理後台
                 </h1>
-                <div className="flex items-center justify-between">
-                    <p className="text-slate-500 font-bold ml-14 mt-1">每日銷售概況</p>
-                    <div className="flex gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-slate-500 font-bold sm:ml-14 mt-1">每日銷售概況</p>
+                    <div className="flex flex-wrap gap-2 sm:gap-3">
                         <a href="/admin/sales" className="px-4 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-lg shadow-blue-200">
                             <TrendingUp size={18} />
                             銷售報表

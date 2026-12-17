@@ -14,7 +14,7 @@ import Reservation from './pages/Reservation';
 import ReservationStatus from './pages/ReservationStatus';
 import ReservationManagement from './pages/ReservationManagement';
 
-const SITE_NAME = 'TurkeyPOS 火雞肉飯';
+const SITE_NAME = '阿不拉海鮮';
 
 const PAGE_TITLES: Record<string, string> = {
   '/': '點餐系統',
