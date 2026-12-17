@@ -1,10 +1,12 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.schemas.order import OrderCreate, OrderResponse, OrderUpdateStatus
 from typing import List
 from app.crud import order as crud_order
+from app.core.config import settings
+from app.services import printer
 
 router = APIRouter()
 
@@ -24,14 +26,40 @@ def get_current_actor(token: str = Depends(oauth2_scheme)):
 
 @router.post("/", response_model=OrderResponse)
 def create_order(
-    order_in: OrderCreate, 
+    order_in: OrderCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_store: Store = Depends(get_current_store)
 ):
     """
-    建立訂單 (需 Store 權限)
+    建立訂單 (需 Store 權限)，成立後自動送印點餐單
     """
-    return crud_order.create_order(db, order_in, store_id=current_store.id)
+    order = crud_order.create_order(db, order_in, store_id=current_store.id)
+    if settings.PRINTER_URL:
+        # 列印內容要趁 session 還在時組好；送印放背景，列印服務慢或離線都不影響點餐
+        background_tasks.add_task(printer.print_order_quietly, printer.build_order_ticket(order))
+    return order
+
+@router.post("/{order_id}/print")
+def print_order(
+    order_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    payload: dict = Depends(get_current_actor)
+):
+    """
+    重印點餐單 (Admin or Store；分店只能印自己的訂單)
+    回傳列印服務的 job，可用來確認是否已排入佇列
+    """
+    order = crud_order.get_order(db, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if payload.get("role") == "store" and str(order.store_id) != payload.get("sub"):
+        raise HTTPException(status_code=403, detail="無權限列印此訂單")
+
+    try:
+        return printer.submit_order_ticket(printer.build_order_ticket(order))
+    except printer.PrinterServiceError as e:
+        raise HTTPException(status_code=503, detail=str(e))
 
 @router.get("/", response_model=List[OrderResponse])
 def get_all_orders(

@@ -30,13 +30,19 @@ def build_order_items(db: Session, db_order: Order, items):
                 current_unit_price += option.price_delta
                 options_to_add.append(option)
 
+        # 只有 POS 下單的品項有 custom_price (預定訂單的 schema 沒有這個欄位)
+        custom_price = getattr(item, "custom_price", None)
+        if custom_price is not None:
+            current_unit_price = custom_price
+
         db_item = OrderItem(
             id=uuid.uuid4(),
             order_id=db_order.id,
             product_id=product.id,
             product_name=product.name,
             quantity=item.quantity,
-            unit_price=current_unit_price
+            unit_price=current_unit_price,
+            is_custom_price=custom_price is not None
         )
         db.add(db_item)
 

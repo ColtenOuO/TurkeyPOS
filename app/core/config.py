@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     # 只有「網頁與 API 不同網域」時才需要新增。
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
 
+    # 列印服務 (printer/ 容器) 的網址，留空則不列印
+    PRINTER_URL: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

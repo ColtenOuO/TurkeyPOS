@@ -25,6 +25,7 @@ services:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD}
       - SECRET_KEY=${SECRET_KEY}
       - CORS_ORIGINS=${CORS_ORIGINS}
+      - PRINTER_URL=http://printer:8100
     ports:
       - "8000:8000"
     depends_on:
@@ -46,6 +47,24 @@ services:
     depends_on:
       - api
   
+  printer:
+    build: ./printer
+    container_name: turkey_printer
+    restart: always
+    environment:
+      - TZ=Asia/Taipei
+      - PRINTER_TRANSPORT=${PRINTER_TRANSPORT:-usb}
+      - PRINTER_USB_ID=${PRINTER_USB_ID:-0483:5743}
+      - PRINTER_TCP_HOST=${PRINTER_TCP_HOST:-}
+    # 列印服務沒有驗證，只開放給本機 (測試列印用)；POS 後端走 docker 內部網路
+    ports:
+      - "127.0.0.1:8100:8100"
+    # 掛整個 USB bus 並開放 USB 裝置 (major 189)：印表機拔掉重插、裝置編號改變後仍可存取
+    volumes:
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - "c 189:* rmw"
+
   pgadmin:
     image: dpage/pgadmin4
     container_name: turkey_pgadmin

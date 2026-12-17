@@ -6,14 +6,24 @@ import { formatPrice } from '../brand';
 interface Props {
   product: Product;
   onClose: () => void;
-  onConfirm: (selectedOptions: ProductOption[], quantity: number) => void;
+  /** customPrice 為 null 代表沿用菜單價格 */
+  onConfirm: (selectedOptions: ProductOption[], quantity: number, customPrice: number | null) => void;
   /** 精簡模式：手機 / 網頁預定用，POS 觸控機請維持預設 */
   compact?: boolean;
+  /** 收銀台可自訂單價 (時價品項現場報價)；顧客端預定不可開啟 */
+  allowCustomPrice?: boolean;
 }
 
-const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact = false }) => {
+const MAX_PRICE_DIGITS = 6;
+
+const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact = false, allowCustomPrice = false }) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [quantityStr, setQuantityStr] = useState<string>(compact ? "1" : "0");
+  // 空字串 = 未自訂，沿用菜單價格
+  const [customPriceStr, setCustomPriceStr] = useState<string>("");
+  // 數字鍵盤目前輸入的是數量還是自訂單價
+  const [editing, setEditing] = useState<'quantity' | 'price'>('quantity');
+  const customPrice = customPriceStr === "" ? null : parseInt(customPriceStr);
 
   const toggleOption = (opt: ProductOption) => {
     if (opt.is_required) {
@@ -29,6 +39,14 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
   };
 
   const handleKeypad = (num: string) => {
+    if (editing === 'price') {
+      setCustomPriceStr(prev => {
+        if (prev === "0") return num;
+        if (prev.length >= MAX_PRICE_DIGITS) return prev;
+        return prev + num;
+      });
+      return;
+    }
     setQuantityStr(prev => {
       if (prev === "0") return num;
       if (prev.length >= 2) return prev;
@@ -36,8 +54,10 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
     });
   };
 
-  const clearQuantity = () => setQuantityStr("0");
-  const deleteLast = () => setQuantityStr(prev => (prev.length > 1 ? prev.slice(0, -1) : "0"));
+  const clearQuantity = () => (editing === 'price' ? setCustomPriceStr("") : setQuantityStr("0"));
+  const deleteLast = () => (editing === 'price'
+    ? setCustomPriceStr(prev => prev.slice(0, -1))
+    : setQuantityStr(prev => (prev.length > 1 ? prev.slice(0, -1) : "0")));
 
   const handleConfirm = () => {
     const qty = parseInt(quantityStr);
@@ -45,7 +65,7 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
       alert("⚠️ 數量不能為 0，請輸入正確數量！");
       return;
     }
-    onConfirm(product.options.filter(o => selectedIds.includes(o.id)), qty);
+    onConfirm(product.options.filter(o => selectedIds.includes(o.id)), qty, customPrice);
   };
 
   if (compact) {
@@ -118,10 +138,27 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
               </div>
             </div>
 
+            {allowCustomPrice && (
+              <div className="flex items-center justify-between">
+                <span className="font-black text-slate-500">自訂單價</span>
+                <div className="flex items-center gap-1">
+                  <span className="font-black text-slate-400">$</span>
+                  <input type="text" inputMode="numeric" value={customPriceStr}
+                    onChange={e => setCustomPriceStr(e.target.value.replace(/\D/g, '').slice(0, MAX_PRICE_DIGITS))}
+                    placeholder={product.base_price > 0 ? String(product.base_price + extraPrice) : '時價'}
+                    className="w-28 py-2 px-3 rounded-xl border border-slate-200 bg-white text-right text-lg font-black text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-orange-400" />
+                </div>
+              </div>
+            )}
+
             <button onClick={handleConfirm}
               className="w-full py-4 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-orange-600 to-amber-500 shadow-lg shadow-orange-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
               加入訂單
-              <span className="opacity-90">{product.base_price > 0 ? `$${(product.base_price + extraPrice) * qty}` : '時價'}</span>
+              <span className="opacity-90">
+                {customPrice !== null
+                  ? `$${customPrice * qty}*`
+                  : product.base_price > 0 ? `$${(product.base_price + extraPrice) * qty}` : '時價'}
+              </span>
             </button>
           </div>
         </div>
@@ -131,7 +168,7 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
 
   return (
     <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xl flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-[2rem] lg:rounded-[3.5rem] w-full max-w-5xl max-h-[94dvh] shadow-2xl flex flex-col md:flex-row overflow-hidden animate-in fade-in zoom-in duration-300">
+      <div className="bg-white rounded-[2rem] lg:rounded-[3.5rem] w-full max-w-5xl max-h-[94dvh] md:h-[94dvh] md:max-h-[860px] shadow-2xl flex flex-col md:flex-row overflow-hidden animate-in fade-in zoom-in duration-300">
         
         {/* 左側：選項選單 */}
         <div className="flex-1 min-w-0 p-6 lg:p-12 overflow-y-auto">
@@ -181,36 +218,60 @@ const SelectionModal: React.FC<Props> = ({ product, onClose, onConfirm, compact 
           </div>
         </div>
 
-        {/* 右側：數字鍵盤 */}
-        <div className="w-full md:w-[340px] lg:w-[450px] shrink-0 bg-slate-50 p-6 lg:p-12 flex flex-col justify-between overflow-y-auto">
-          <div>
-            <p className="text-xs font-black text-slate-400 mb-4 lg:mb-6 uppercase tracking-[0.2em] text-center">Quantity / 數量</p>
-            <div className={`rounded-[2rem] lg:rounded-[2.5rem] p-5 lg:p-8 mb-6 lg:mb-10 border-4 transition-all text-center ${quantityStr === "0" ? 'bg-red-50 border-red-200 shadow-inner' : 'bg-white border-slate-200 shadow-sm'}`}>
-              <span className={`text-5xl lg:text-7xl font-black ${quantityStr === "0" ? 'text-red-300' : 'text-slate-800'}`}>
-                {quantityStr}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 lg:gap-4">
-              {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(num => (
-                <button key={num} onClick={() => handleKeypad(num)}
-                  className="bg-white aspect-square rounded-2xl lg:rounded-3xl shadow-sm border-2 border-slate-100 text-2xl lg:text-3xl font-black text-slate-700 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all active:scale-90">
-                  {num}
+        {/* 右側：數字鍵盤。整欄撐滿視窗高度，按鍵平分剩餘空間，螢幕矮時一起縮小、不需要捲動 */}
+        <div className="w-full md:w-[320px] lg:w-[400px] shrink-0 bg-slate-50 p-4 lg:p-8 flex flex-col gap-3 lg:gap-4 min-h-0 overflow-y-auto">
+          {allowCustomPrice ? (
+            <div className="shrink-0 grid grid-cols-2 gap-2 p-1.5 bg-slate-200/70 rounded-2xl">
+              {(['quantity', 'price'] as const).map(field => (
+                <button key={field} onClick={() => setEditing(field)}
+                  className={`py-[clamp(0.375rem,1.2dvh,0.75rem)] rounded-xl text-lg font-black transition-all ${editing === field ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-500'}`}>
+                  {field === 'quantity' ? '數量' : '自訂單價'}
                 </button>
               ))}
-              <button onClick={clearQuantity} className="bg-slate-200 rounded-3xl text-xl font-black text-slate-500 active:scale-90 hover:bg-slate-300 transition-colors">C</button>
-              <button onClick={() => handleKeypad("0")} className="bg-white rounded-3xl border-2 border-slate-100 text-3xl font-black text-slate-700 active:scale-90">0</button>
-              <button onClick={deleteLast} className="bg-slate-200 rounded-3xl flex items-center justify-center text-slate-500 active:scale-90 hover:bg-slate-300 transition-colors"><Delete size={32} /></button>
             </div>
+          ) : (
+            <p className="shrink-0 text-xs font-black text-slate-400 uppercase tracking-[0.2em] text-center">Quantity / 數量</p>
+          )}
+
+          {editing === 'quantity' ? (
+            <div className={`shrink-0 rounded-[1.5rem] lg:rounded-[2rem] py-[clamp(0.5rem,2dvh,1.5rem)] px-4 border-4 transition-all text-center ${quantityStr === "0" ? 'bg-red-50 border-red-200 shadow-inner' : 'bg-white border-slate-200 shadow-sm'}`}>
+              <span className={`block leading-none text-[clamp(2.25rem,7dvh,4.5rem)] font-black ${quantityStr === "0" ? 'text-red-300' : 'text-slate-800'}`}>
+                {quantityStr}
+              </span>
+              {customPrice !== null && (
+                <div className="text-base font-black text-orange-500 mt-1">單價 ${customPrice}*</div>
+              )}
+            </div>
+          ) : (
+            <div className={`shrink-0 rounded-[1.5rem] lg:rounded-[2rem] py-[clamp(0.5rem,2dvh,1.5rem)] px-4 border-4 transition-all text-center ${customPrice !== null ? 'bg-orange-50 border-orange-300 shadow-sm' : 'bg-white border-slate-200 shadow-sm'}`}>
+              {customPrice !== null ? (
+                <span className="block leading-none text-[clamp(2.25rem,7dvh,4.5rem)] font-black text-orange-600">${customPriceStr}</span>
+              ) : (
+                <span className="block leading-none text-[clamp(1.5rem,4.5dvh,2.25rem)] font-black text-slate-300 py-1">原價 {formatPrice(product.base_price)}</span>
+              )}
+              <div className="text-sm font-bold text-slate-400 mt-1">按 C 恢復原價</div>
+            </div>
+          )}
+
+          <div className="flex-1 min-h-[180px] grid grid-cols-3 grid-rows-4 gap-2 lg:gap-3">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(num => (
+              <button key={num} onClick={() => handleKeypad(num)}
+                className="bg-white rounded-2xl shadow-sm border-2 border-slate-100 text-[clamp(1.25rem,4dvh,2rem)] font-black text-slate-700 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all active:scale-90">
+                {num}
+              </button>
+            ))}
+            <button onClick={clearQuantity} className="bg-slate-200 rounded-2xl text-[clamp(1.125rem,3.5dvh,1.5rem)] font-black text-slate-500 active:scale-90 hover:bg-slate-300 transition-colors">C</button>
+            <button onClick={() => handleKeypad("0")} className="bg-white rounded-2xl border-2 border-slate-100 text-[clamp(1.25rem,4dvh,2rem)] font-black text-slate-700 active:scale-90">0</button>
+            <button onClick={deleteLast} className="bg-slate-200 rounded-2xl flex items-center justify-center text-slate-500 active:scale-90 hover:bg-slate-300 transition-colors"><Delete className="w-[clamp(1.5rem,4dvh,2rem)] h-[clamp(1.5rem,4dvh,2rem)]" /></button>
           </div>
 
           <button 
             onClick={handleConfirm}
-            className={`w-full py-5 lg:py-8 rounded-[2rem] lg:rounded-[2.5rem] font-black text-2xl lg:text-3xl shadow-2xl transition-all mt-6 lg:mt-10 active:scale-95 ${
+            className={`shrink-0 w-full py-[clamp(0.75rem,2.5dvh,1.75rem)] rounded-[1.5rem] lg:rounded-[2rem] font-black text-[clamp(1.25rem,3.5dvh,1.875rem)] shadow-2xl transition-all active:scale-95 ${
               quantityStr === "0" ? 'bg-slate-300 text-white cursor-not-allowed' : 'bg-orange-600 text-white shadow-orange-100 hover:bg-orange-700 hover:shadow-orange-200'
             }`}
           >
-            確認數量
+            {customPrice !== null ? `確認・單價 $${customPrice}*` : '確認數量'}
           </button>
         </div>
       </div>

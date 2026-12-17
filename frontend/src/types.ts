@@ -22,6 +22,8 @@ export interface CartItem extends Product {
   quantity: number;
   selected_option_ids: string[];
   total_unit_price: number;
+  /** 收銀台自訂單價，null 代表沿用菜單價格 */
+  custom_price?: number | null;
 }
 
 export interface OrderItemOptionBackend {
@@ -33,6 +35,7 @@ export interface OrderItemBackend {
   product_name: string;
   quantity: number;
   unit_price: number;
+  is_custom_price?: boolean;
   selected_options: OrderItemOptionBackend[];
 }
 

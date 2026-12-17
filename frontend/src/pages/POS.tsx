@@ -44,15 +44,17 @@ const POS: React.FC = () => {
         setSelectedProduct(product);
     };
 
-    const confirmSelection = (options: ProductOption[], quantity: number) => {
+    const confirmSelection = (options: ProductOption[], quantity: number, customPrice: number | null) => {
         if (!selectedProduct) return;
 
         const extraPrice = options.reduce((sum, opt) => sum + opt.price_delta, 0);
-        const totalUnitPrice = selectedProduct.base_price + extraPrice;
+        // 自訂單價即最終單價，不再加選項加價 (與後端計算一致)
+        const totalUnitPrice = customPrice ?? selectedProduct.base_price + extraPrice;
 
         const newItem: CartItem = {
             ...selectedProduct,
             total_unit_price: totalUnitPrice,
+            custom_price: customPrice,
             base_price: selectedProduct.base_price,
             quantity: quantity,
             selected_option_ids: options.map(o => o.id)
@@ -75,7 +77,8 @@ const POS: React.FC = () => {
                 items: cart.map(item => ({
                     product_id: item.id,
                     quantity: item.quantity,
-                    option_ids: item.selected_option_ids
+                    option_ids: item.selected_option_ids,
+                    custom_price: item.custom_price
                 }))
             };
             await axios.post(`${API_BASE}/orders/`, orderPayload);
@@ -182,7 +185,9 @@ const POS: React.FC = () => {
                                 <Trash2 size={20} />
                             </button>
                             <div className="absolute right-4 top-4 xl:right-6 xl:top-6 text-xl xl:text-2xl font-black text-slate-900">
-                                {item.total_unit_price > 0 ? `$${item.total_unit_price * item.quantity}` : '時價'}
+                                {item.custom_price != null
+                                    ? <span className="text-orange-600">${item.total_unit_price * item.quantity}*</span>
+                                    : item.total_unit_price > 0 ? `$${item.total_unit_price * item.quantity}` : '時價'}
                             </div>
                         </div>
                     );
@@ -354,6 +359,7 @@ const POS: React.FC = () => {
                 <SelectionModal
                     product={selectedProduct}
                     compact={isCompact}
+                    allowCustomPrice
                     onClose={() => setSelectedProduct(null)}
                     onConfirm={confirmSelection}
                 />

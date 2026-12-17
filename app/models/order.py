@@ -45,7 +45,9 @@ class OrderItem(Base):
     product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id"), nullable=False)
     product_name: Mapped[str] = mapped_column(String(100), nullable=False) 
     quantity: Mapped[int] = mapped_column(Integer, default=1)
-    unit_price: Mapped[float] = mapped_column(Float, nullable=False) 
+    unit_price: Mapped[float] = mapped_column(Float, nullable=False)
+    # 收銀台自訂的單價 (單據上會加 * 標示為時價)
+    is_custom_price: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     
     order: Mapped["Order"] = relationship(back_populates="items")
     selected_options: Mapped[List["OrderItemOption"]] = relationship(cascade="all, delete-orphan")
